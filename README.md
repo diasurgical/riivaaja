@@ -1,40 +1,83 @@
 # Riivaaja
 
-Docker build system for devilution using the original tools.
+Build system for devilution using the original tools.
 
-In order to verify the accuracy of the source code and to generate a binary that is as close as possible to the original one, it is necessary to compile it using the original toolchain. This tool generates a docker image that can be used to compile devilution on any platform with that toolchain.
+To verify the accuracy of the source code, and to build a binary as close as possible to the original,
+devilution has to be compiled with the original toolchains. Riivaaja has two parts:
 
-This build system is used in the devilution CI system as well in order to make sure that all changes can be compiled with the original toolchain and also calculate the accuracy of the binary.
+- **The image** (`Dockerfile`): Wine, make and python3, nothing else.
+- **The bundle**: the toolchains (Visual C++ 4.2, 5.0 SP3 and 6.0 parts) and the golden set (the retail
+  executables the builds are compared with, and the libraries the byte-exact 1.09b build needs). Must
+  be provided at runtime.
 
-## Running
+`bundle.sha256` lists every file in the bundle with its hash, so a bundle always holds exactly the
+same files, whoever packs it.
 
-In order to use it to compile the source simply run the following command from the devilution root folder:
+## Building devilution
 
-```plain
-docker run --rm -v $(pwd):/root/devilution diasurgical/riivaaja
-```
-
-To have it generate a pdb file for use with [Devilution-comparer](https://github.com/diasurgical/devilution-comparer) simply set the MAKE_BUILD enviroment variable to "pdb":
-
-```plain
-docker run --rm -v $(pwd):/root/devilution -e MAKE_BUILD=pdb diasurgical/riivaaja
-```
-
-## Building a new image
-
-Place the files for Visual C++ 5 SP3 (DevStudio_5.10) and Visual C++ SP5 PP5 (VS6) in the Riivaaja root folder. Make sure the versions of VC actually support optimizations (Professional and higher). Optionally use Devilution-comparer to generate a orig_full.asm and put it in the root to allow Riivaaja to generate a project status.
-
-Then run the following command:
+Unpack the bundle somewhere (`BUNDLE` below), then mount its toolchain into the image from the
+devilution root folder:
 
 ```plain
-docker build -t diasurgical/riivaaja:latest .
-docker push diasurgical/riivaaja:latest
+./unpack.sh riivaaja-bundle-XXXXXXXXXXXX.tar.xz.gpg BUNDLE
+docker run --rm --security-opt seccomp=unconfined -v $(pwd):/root/devilution \
+    -v BUNDLE/toolchain:/opt/toolchain:ro riivaaja
 ```
 
-Make sure that all the files needed have the right casing (see the `.dockerignore` file).
+(The image's wine is 32-bit; Docker's default seccomp profile breaks its sockets, hence
+`seccomp=unconfined`.)
 
-## In the future
+The usual MakefileVC variables go in with `-e`: `MAKE_BUILD=pdb` for a PDB (for
+[devilution-comparer](https://github.com/diasurgical/devilution-comparer)), `SPAWN=1`, `HELLFIRE=1`,
+`VERSION=104` etc. for the other game versions. The byte-exact 1.09b build also needs the golden
+libraries:
 
-We aim to expand this to support the following:
+```plain
+docker run --rm --security-opt seccomp=unconfined -v $(pwd):/root/devilution \
+    -v BUNDLE/toolchain:/opt/toolchain:ro -v BUNDLE/golden:/opt/golden:ro \
+    -e MSVCRT_DIR=/opt/toolchain/DevStudio_5.10/VC/redist \
+    -e SDK_LIB_DIR=/opt/golden/lib/psdk2000-11 -e PKWARE_LIB=/opt/golden/lib/IMPLODE.LIB \
+    -e PE_TIMESTAMP=1 riivaaja
+md5sum Diablo.exe   # da62d5cd8bd71a0b66e6d4ef7a111233
+```
 
-- Artifact generation
+The toolchain also works without Docker, with Wine and make installed:
+`make -f MakefileVC VS6_DIR=BUNDLE/toolchain/VS6 VC5_DIR=BUNDLE/toolchain/DevStudio_5.10/VC VC42_DIR=BUNDLE/toolchain/MSDEV42`.
+
+## Making a new bundle
+
+1. Unpack the current bundle and add, replace or remove files in it.
+2. Update `bundle.sha256` to match (`pack.sh` prints the line for every file it doesn't know).
+3. Pack it:
+
+   ```plain
+   ./pack.sh BUNDLE OUTDIR
+   ```
+
+   `pack.sh` refuses to pack if a file is missing, extra, or has another hash than listed. The tar
+   inside is reproducible: packing the same files gives the same `.tar.xz` hash on any machine (it
+   prints it), only the encryption differs. The bundle's name carries the start of the hash of
+   `bundle.sha256`, so a new file list always gives a new name.
+4. Commit `bundle.sha256` together with the new bundle's name.
+
+The passphrase comes from `RIIVAAJA_PASS_KEY`, or the scripts ask for it. Needs GNU tar, xz, gpg and
+sha256sum.
+
+### Layout
+
+- `toolchain/DevStudio_5.10/VC/`: Visual C++ 5.0 SP3 (Hellfire, 1.05, 1.07; LINK 5.10 and the
+  C++ front end for 1.08-1.09b), plus 5.0's `MSVCRT.DLL` in `redist/` (LINK 5.10's qsort, for the
+  byte-exact build).
+- `toolchain/VS6/`: Visual C++ 6.0 `cl.exe` and back ends (`c2.dll` 13.00.9044 for 1.09/1.09b,
+  `C2_8447.DLL` for 1.08), RC, ml.
+- `toolchain/MSDEV42/`: Visual C++ 4.2 (1.00-1.04).
+- `toolchain/cvdump.exe`: for devilution-comparer.
+- `golden/retail/`: `diablo-<version>.exe`, `spawn-<version>.exe`, `hellfire-<version>.exe`.
+- `golden/lib/`: PKWARE's `IMPLODE.LIB` and the Platform SDK November 2000 import libraries
+  (`psdk2000-11/`).
+
+## Building the image
+
+```plain
+docker build -t riivaaja .
+```
