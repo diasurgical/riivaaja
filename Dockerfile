@@ -15,6 +15,7 @@ COPY --from=install /sysroot/ /
 ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     VS6_DIR=/opt/toolchain/VS6 \
     VC5_DIR=/opt/toolchain/DevStudio_5.10/VC \
+    VC50_DIR=/opt/toolchain/DevStudio_5.00/VC \
     VC42_DIR=/opt/toolchain/MSDEV42
 
 WORKDIR /root/devilution
