@@ -34,8 +34,7 @@ if ! (cd "$src" && sha256sum --quiet -c "$list"); then
 	echo "hash mismatch (wrong version of a file?)"; exit 1
 fi
 
-id=$(sha256sum "$list" | cut -c1-12)
-name=riivaaja-bundle-$id
+name=riivaaja-bundle
 cp "$list" "$tmp/bundle.sha256"
 tar --format=posix --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime \
 	--mtime=@0 --owner=0 --group=0 --numeric-owner --mode=0644 --no-recursion \

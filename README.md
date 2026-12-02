@@ -19,7 +19,7 @@ Unpack the bundle somewhere (`BUNDLE` below), then mount its toolchain into the 
 devilution root folder:
 
 ```plain
-./unpack.sh riivaaja-bundle-XXXXXXXXXXXX.tar.xz.gpg BUNDLE
+./unpack.sh riivaaja-bundle.tar.xz.gpg BUNDLE
 docker run --rm --security-opt seccomp=unconfined -v $(pwd):/root/devilution \
     -v BUNDLE/toolchain:/opt/toolchain:ro riivaaja
 ```
@@ -56,9 +56,9 @@ The toolchain also works without Docker, with Wine and make installed:
 
    `pack.sh` refuses to pack if a file is missing, extra, or has another hash than listed. The tar
    inside is reproducible: packing the same files gives the same `.tar.xz` hash on any machine (it
-   prints it), only the encryption differs. The bundle's name carries the start of the hash of
-   `bundle.sha256`, so a new file list always gives a new name.
-4. Commit `bundle.sha256` together with the new bundle's name.
+   prints it), only the encryption differs. The file is always `riivaaja-bundle.tar.xz.gpg`; gpg's
+   integrity check means only a bundle encrypted with the passphrase, and unaltered, decrypts.
+4. Commit `bundle.sha256`.
 
 The passphrase comes from `RIIVAAJA_PASS_KEY`, or the scripts ask for it. Needs GNU tar, xz, gpg and
 sha256sum.

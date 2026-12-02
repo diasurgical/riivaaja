@@ -15,7 +15,7 @@ tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 if ! printf '%s' "$key" | gpg --batch --quiet --yes --pinentry-mode loopback --passphrase-fd 0 \
 	--decrypt -o "$tmp" "$bundle" 2>/dev/null; then
-	echo "can't decrypt $bundle (wrong passphrase?)"; exit 1
+	echo "can't decrypt $bundle (wrong passphrase, or a damaged bundle)"; exit 1
 fi
 xz -dc "$tmp" | tar -xf - -C "$dest"
 
