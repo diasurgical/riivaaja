@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# pack.sh SRCDIR [OUTDIR]: check SRCDIR against bundle.sha256 and write the encrypted bundle to OUTDIR.
+# pack.sh: check bundle/ against bundle.sha256 and write the encrypted bundle, riivaaja-bundle.tar.xz.gpg,
+# next to this script.
 #
-# SRCDIR must hold exactly the files listed in bundle.sha256 (no more, no fewer), each with the listed
+# bundle/ must hold exactly the files listed in bundle.sha256 (no more, no fewer), each with the listed
 # hash. The tar is reproducible (sorted, fixed times, owners and modes), so packing the same files gives
 # the same tar.xz on any machine; only the encryption differs between runs. The passphrase comes from
 # RIIVAAJA_PASS_KEY, or is asked for.
@@ -10,9 +11,10 @@
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 list=$here/bundle.sha256
-[[ $# -ge 1 ]] || { sed -n '2,9s/^# \{0,1\}//p' "$0"; exit 2; }
-src=$(cd "$1" && pwd)
-out=$(mkdir -p "${2:-.}" && cd "${2:-.}" && pwd)
+[[ $# -eq 0 ]] || { sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 2; }
+[[ -d $here/bundle ]] || { echo "no bundle/ (unpack the current bundle into it first)"; exit 1; }
+src=$here/bundle
+out=$here
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 

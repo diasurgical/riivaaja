@@ -47,17 +47,18 @@ VC50_DIR=BUNDLE/toolchain/DevStudio_5.00/VC`.
 
 ## Making a new bundle
 
-1. Unpack the current bundle and add, replace or remove files in it.
+1. Keep the bundle's tree in `bundle/` (ignored by git; `./unpack.sh riivaaja-bundle.tar.xz.gpg bundle`
+   if you don't have it) and add, replace or remove files in it.
 2. Update `bundle.sha256` to match (`pack.sh` prints the line for every file it doesn't know).
 3. Pack it:
 
    ```plain
-   ./pack.sh BUNDLE OUTDIR
+   ./pack.sh
    ```
 
    `pack.sh` refuses to pack if a file is missing, extra, or has another hash than listed. The tar
    inside is reproducible: packing the same files gives the same `.tar.xz` hash on any machine (it
-   prints it), only the encryption differs. The file is always `riivaaja-bundle.tar.xz.gpg`; gpg's
+   prints it), only the encryption differs. It writes `riivaaja-bundle.tar.xz.gpg` next to itself; gpg's
    integrity check means only a bundle encrypted with the passphrase, and unaltered, decrypts.
 4. Commit `bundle.sha256`.
 
@@ -74,6 +75,8 @@ sha256sum.
   `C2_8447.DLL` for 1.08), RC, ml.
 - `toolchain/MSDEV42/`: Visual C++ 4.2 (1.00-1.04).
 - `toolchain/cvdump.exe`: for devilution-comparer.
+- `toolchain/psdk2000-11/include/`: `SDK_INC_DIR` for 1.09 and Spawn 1.09: the DirectX 8.0 SDK's `dsound.h` and
+  the Platform SDK November 2000's DirectX 7 `ddraw.h`.
 - `golden/retail/`: `diablo-<version>.exe`, `spawn-<version>.exe`, `hellfire-<version>.exe`.
 - `golden/lib/`: PKWARE's `IMPLODE.LIB` and the Platform SDK November 2000 import libraries
   (`psdk2000-11/`).
