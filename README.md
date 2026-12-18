@@ -73,7 +73,8 @@ sha256sum.
   byte-exact build).
 - `toolchain/VS6/`: Visual C++ 6.0 `cl.exe` and back ends (`c2.dll` 13.00.9044 for 1.09/1.09b,
   `C2_8447.DLL` for 1.08), RC, ml.
-- `toolchain/MSDEV42/`: Visual C++ 4.2 (1.00-1.04).
+- `toolchain/MSDEV42/`: Visual C++ 4.2 (1.00-1.04), plus 4.2's standalone `MSVCRT40.DLL` in `REDIST/ANSI/`
+  (LINK 4.20's qsort, for 1.00's import order).
 - `toolchain/cvdump.exe`: for devilution-comparer.
 - `toolchain/psdk2000-11/include/`: `SDK_INC_DIR` for 1.09 and Spawn 1.09: the DirectX 8.0 SDK's `dsound.h` and
   the Platform SDK November 2000's DirectX 7 `ddraw.h`.
